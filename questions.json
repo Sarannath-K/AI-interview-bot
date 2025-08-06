@@ -1,0 +1,53 @@
+{
+  "Python": [
+    {
+      "id": "py001",
+      "question": "What is the difference between a list and a tuple in Python?",
+      "keywords": ["mutable", "immutable", "list", "tuple"]
+    },
+    {
+      "id": "py002",
+      "question": "Explain what the GIL (Global Interpreter Lock) is in Python.",
+      "keywords": ["gil", "thread", "interpreter", "lock", "one"]
+    },
+    {
+      "id": "py003",
+      "question": "What are decorators in Python and what are they used for?",
+      "keywords": ["decorator", "function", "wrap", "modify"]
+    }
+  ],
+  "JavaScript": [
+    {
+      "id": "js001",
+      "question": "What is the difference between `==` and `===` in JavaScript?",
+      "keywords": ["equality", "type", "value", "strict", "conversion"]
+    },
+    {
+      "id": "js002",
+      "question": "Explain the concept of 'hoisting' in JavaScript.",
+      "keywords": ["hoisting", "declaration", "top", "variable", "function"]
+    },
+    {
+      "id": "js003",
+      "question": "What is a closure in JavaScript? Provide a simple example.",
+      "keywords": ["closure", "function", "scope", "outer", "inner"]
+    }
+  ],
+  "SQL": [
+    {
+      "id": "sql001",
+      "question": "What is the difference between INNER JOIN and LEFT JOIN in SQL?",
+      "keywords": ["join", "inner", "left", "match", "all"]
+    },
+    {
+      "id": "sql002",
+      "question": "What is a primary key, and what are its properties?",
+      "keywords": ["primary", "key", "unique", "null", "identifier"]
+    },
+    {
+      "id": "sql003",
+      "question": "Explain the difference between DELETE, TRUNCATE, and DROP statements.",
+      "keywords": ["delete", "truncate", "drop", "table", "rows", "where"]
+    }
+  ]
+}

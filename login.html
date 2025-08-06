@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Interview Bot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class= " h-screen w-full bg-gradient-to-b from-blue-700 to-black">
+
+    <!-- Navbar -->
+    <nav class="bg-black  fixed top-0 left-0 right-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="font-bold text-3xl text-white">AI Interview Bot</span>
+                </div>
+                <!-- Can add nav links here later if needed -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex items-center justify-center min-h-screen pt-16">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
+            <div id="login-view">
+                <h2 class="text-2xl font-bold text-gray-800 text-center mb-2">Welcome Back!</h2>
+                <p class="text-center text-gray-500 mb-6">Please log in to continue.</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="login-username" class="block text-sm font-medium text-gray-700">Username</label>
+                        <input type="text" id="login-username" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="login-password" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+
+                <p id="login-error" class="text-red-500 text-sm text-center mt-4 h-5"></p>
+
+                <button id="login-btn" class="w-full mt-2 bg-blue-500 text-white font-semibold py-3 px-4 rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
+                    Login
+                </button>
+
+                <p class="text-center text-sm text-gray-600 mt-6">
+                    Don't have an account? 
+                    <button id="show-register-view" class="font-medium text-blue-600 hover:text-blue-500">Register here</button>
+                </p>
+            </div>
+
+            <div id="register-view" class="hidden">
+                <h2 class="text-2xl font-bold text-gray-800 text-center mb-2">Create an Account</h2>
+                <p class="text-center text-gray-500 mb-6">Get started with your first interview.</p>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="register-username" class="block text-sm font-medium text-gray-700">Username</label>
+                        <input type="text" id="register-username" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="register-password" class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="register-password" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+
+                <p id="register-error" class="text-red-500 text-sm text-center mt-4 h-5"></p>
+
+                <button id="register-btn" class="w-full mt-2 bg-gray-700 text-white font-semibold py-3 px-4 rounded-lg hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors">
+                    Register
+                </button>
+
+                <p class="text-center text-sm text-gray-600 mt-6">
+                    Already have an account? 
+                    <button id="show-login-view" class="font-medium text-blue-600 hover:text-blue-500">Login here</button>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:5000';
+
+        // Views
+        const loginView = document.getElementById('login-view');
+        const registerView = document.getElementById('register-view');
+
+        // Buttons to switch views
+        document.getElementById('show-register-view').addEventListener('click', () => {
+            loginView.classList.add('hidden');
+            registerView.classList.remove('hidden');
+        });
+        document.getElementById('show-login-view').addEventListener('click', () => {
+            registerView.classList.add('hidden');
+            loginView.classList.remove('hidden');
+        });
+
+        // --- Login Logic ---
+        const loginBtn = document.getElementById('login-btn');
+        const loginUsernameInput = document.getElementById('login-username');
+        const loginPasswordInput = document.getElementById('login-password');
+        const loginError = document.getElementById('login-error');
+
+        loginBtn.addEventListener('click', async () => {
+            const username = loginUsernameInput.value.trim();
+            const password = loginPasswordInput.value.trim();
+            if (!username || !password) {
+                loginError.textContent = 'Please enter both username and password.';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    // On successful login, store a token/flag and redirect
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    sessionStorage.setItem('username', username);
+                    window.location.href = 'index.html'; // Redirect to the main app
+                } else {
+                    loginError.textContent = result.error || 'Login failed.';
+                }
+            } catch (error) {
+                loginError.textContent = 'Could not connect to the server.';
+            }
+        });
+
+        // --- Register Logic ---
+        const registerBtn = document.getElementById('register-btn');
+        const registerUsernameInput = document.getElementById('register-username');
+        const registerPasswordInput = document.getElementById('register-password');
+        const registerError = document.getElementById('register-error');
+
+        registerBtn.addEventListener('click', async () => {
+            const username = registerUsernameInput.value.trim();
+            const password = registerPasswordInput.value.trim();
+            if (!username || !password) {
+                registerError.textContent = 'Please enter both username and password.';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    // Automatically log in and redirect after successful registration
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    sessionStorage.setItem('username', username);
+                    window.location.href = 'index.html';
+                } else {
+                    registerError.textContent = result.error || 'Registration failed.';
+                }
+            } catch (error) {
+                registerError.textContent = 'Could not connect to the server.';
+            }
+        });
+    </script>
+</body>
+</html>

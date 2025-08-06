@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interview Bot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chat-bubble {
+            max-width: 75%;
+            padding: 10px 15px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+        }
+        .user-bubble {
+            background-color: #3B82F6;
+            color: white;
+            align-self: flex-end;
+        }
+        .bot-bubble {
+            background-color: #ebe5e5;
+            color: #1F2937;
+            align-self: flex-start;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-lg flex flex-col h-[80vh]">
+        <!-- Header -->
+        <div class="p-6 border-b border-gray-200">
+            <h1 class="text-2xl font-bold text-gray-800">AI Interview Bot</h1>
+            <p class="text-gray-500">Select a skill and let's begin your technical screening.</p>
+        </div>
+
+        <!-- Skill Selection Screen -->
+        <div id="skill-selection-screen" class="flex-grow p-6 flex flex-col items-center justify-center">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Choose your area of expertise:</h2>
+            <div id="skill-buttons" class="flex flex-wrap gap-4 justify-center">
+                <!-- Skill buttons will be dynamically inserted here -->
+            </div>
+        </div>
+
+        <!-- Interview Screen -->
+        <div id="interview-screen" class="hidden flex-grow flex flex-col">
+            <!-- Chat Area -->
+            <div id="chat-area" class="flex-grow p-6 space-y-4 overflow-y-auto">
+                <!-- Chat messages will be appended here -->
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 bg-gray-50 border-t border-gray-200">
+                <div class="flex items-center space-x-4">
+                    <input type="text" id="user-input" class="flex-grow p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Type your answer here...">
+                    <button id="send-btn" class="bg-blue-500 text-white font-semibold px-6 py-3 rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
+                        Send
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Screen -->
+        <div id="results-screen" class="hidden flex-grow p-6 flex flex-col items-center justify-center text-center">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Interview Complete!</h2>
+            <p class="text-gray-600 mb-2">Here's your result:</p>
+            <p id="score" class="text-4xl font-bold text-blue-600 mb-6"></p>
+            <button id="restart-btn" class="bg-gray-700 text-white font-semibold px-6 py-3 rounded-lg hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors">
+                Start New Interview
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const skillSelectionScreen = document.getElementById('skill-selection-screen');
+        const interviewScreen = document.getElementById('interview-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const skillButtonsContainer = document.getElementById('skill-buttons');
+        const chatArea = document.getElementById('chat-area');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const scoreElement = document.getElementById('score');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // --- State Variables ---
+        let currentSkill = '';
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let score = 0;
+        
+        // The URL for our future backend. For now, it's a placeholder.
+        // When running locally, this will be something like 'http://127.0.0.1:5000'
+        const API_BASE_URL = 'http://127.0.0.1:5000';
+
+        // --- Functions ---
+
+        /**
+         * Adds a message to the chat interface.
+         * @param {string} message - The text of the message.
+         * @param {string} sender - 'user' or 'bot'.
+         */
+        function addMessage(message, sender) {
+            const bubble = document.createElement('div');
+            bubble.classList.add('chat-bubble', sender === 'user' ? 'user-bubble' : 'bot-bubble');
+            bubble.textContent = message;
+            chatArea.appendChild(bubble);
+            chatArea.scrollTop = chatArea.scrollHeight; // Auto-scroll to the latest message
+        }
+
+        /**
+         * Fetches available skills from the backend and creates buttons.
+         */
+        async function loadSkills() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/skills`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const skills = await response.json();
+                skillButtonsContainer.innerHTML = ''; // Clear existing buttons
+                skills.forEach(skill => {
+                    const button = document.createElement('button');
+                    button.textContent = skill;
+                    button.className = 'bg-gray-200 text-gray-700 font-semibold px-6 py-3 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 transition-colors';
+                    button.onclick = () => startInterview(skill);
+                    skillButtonsContainer.appendChild(button);
+                });
+            } catch (error) {
+                console.error("Could not fetch skills:", error);
+                skillButtonsContainer.innerHTML = `<p class="text-red-500">Error: Could not connect to the backend. Please make sure the Flask server is running.</p>`;
+            }
+        }
+        
+        /**
+         * Starts the interview process for the selected skill.
+         * @param {string} skill - The skill selected by the user.
+         */
+        async function startInterview(skill) {
+            currentSkill = skill;
+            skillSelectionScreen.classList.add('hidden');
+            interviewScreen.classList.remove('hidden');
+
+            addMessage(`Great! You've selected ${skill}. Let's start with your first question.`, 'bot');
+
+            try {
+                // Fetch questions for the selected skill
+                const response = await fetch(`${API_BASE_URL}/questions/${skill}`);
+                 if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                questions = await response.json();
+                
+                if(questions.length > 0) {
+                    currentQuestionIndex = 0;
+                    userAnswers = [];
+                    score = 0;
+                    askNextQuestion();
+                } else {
+                    addMessage('Sorry, I don\'t have any questions for this topic yet.', 'bot');
+                }
+            } catch (error) {
+                console.error("Could not fetch questions:", error);
+                addMessage('Sorry, I had trouble getting the questions. Please try again later.', 'bot');
+            }
+        }
+
+        /**
+         * Displays the next question in the sequence.
+         */
+        function askNextQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                const question = questions[currentQuestionIndex];
+                addMessage(question.question, 'bot');
+            } else {
+                // End of the interview
+                endInterview();
+            }
+        }
+
+        /**
+         * Handles the user sending an answer.
+         */
+        async function handleSendAnswer() {
+            const answerText = userInput.value.trim();
+            if (answerText === '' || !questions[currentQuestionIndex]) return;
+
+            addMessage(answerText, 'user');
+            userAnswers.push(answerText);
+            userInput.value = ''; // Clear input field
+
+            // Evaluate the answer
+            try {
+                const question = questions[currentQuestionIndex];
+                const response = await fetch(`${API_BASE_URL}/evaluate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        question_id: question.id,
+                        answer: answerText,
+                        skill: currentSkill
+                    }),
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const result = await response.json();
+
+                if (result.correct) {
+                    score++;
+                    addMessage("That's correct! Here is your next question.", 'bot');
+                } else {
+                    addMessage("That's not quite right. Let's try the next question.", 'bot');
+                }
+
+            } catch(error) {
+                console.error("Could not evaluate answer:", error);
+                addMessage('Sorry, I couldn\'t process your answer. Moving to the next question.', 'bot');
+            }
+
+            currentQuestionIndex++;
+            setTimeout(askNextQuestion, 1000); // Wait a second before asking the next question
+        }
+        
+        /**
+         * Ends the interview and displays the results.
+         */
+        function endInterview() {
+            interviewScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            scoreElement.textContent = `${score} / ${questions.length}`;
+        }
+        
+        /**
+         * Resets the application to the initial state.
+         */
+        function restartInterview() {
+            resultsScreen.classList.add('hidden');
+            skillSelectionScreen.classList.remove('hidden');
+            chatArea.innerHTML = '';
+            currentSkill = '';
+            questions = [];
+            currentQuestionIndex = 0;
+            userAnswers = [];
+            score = 0;
+        }
+
+        // --- Event Listeners ---
+        sendBtn.addEventListener('click', handleSendAnswer);
+        userInput.addEventListener('keyup', (event) => {
+            if (event.key === 'Enter') {
+                handleSendAnswer();
+            }
+        });
+        restartBtn.addEventListener('click', restartInterview);
+
+        // --- Initial Load ---
+        window.onload = () => {
+            loadSkills();
+        };
+    </script>
+</body>
+</html>
